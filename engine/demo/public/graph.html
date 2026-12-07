@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Tether - Live Graph</title>
+<style>
+  :root { --bg:#0b0d12; --panel:#13161e; --border:#262b38; --text:#e7e9ee; --muted:#8891a3;
+          --accent:#5b8cff; --green:#2fae66; --red:#e5484d; --grey:#7a8294; --pending:#e8b64c; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family: Consolas, "Segoe UI", sans-serif; overflow:hidden; }
+  .layout { display:flex; height:100vh; }
+  .side { width: 360px; min-width:360px; background:var(--panel); border-right:1px solid var(--border); padding:18px; overflow-y:auto; }
+  .side h1 { font-size:17px; margin:0 0 2px; }
+  .side .tag { font-size:11px; color:var(--muted); margin-bottom:16px; }
+  .side h2 { font-size:12px; color:var(--accent); letter-spacing:.05em; margin:18px 0 8px; text-transform:uppercase; }
+  textarea, input { width:100%; background:#0c0e12; border:1px solid var(--border); color:var(--text); border-radius:6px; padding:7px 9px; font-family:inherit; font-size:12.5px; }
+  textarea { resize:vertical; }
+  button { background:var(--accent); color:#fff; border:none; border-radius:6px; padding:7px 12px; font-size:12.5px; font-weight:600; cursor:pointer; margin-top:8px; margin-right:6px; }
+  button.secondary { background:transparent; border:1px solid var(--border); color:var(--text); }
+  button.danger { background:var(--red); }
+  button:disabled { opacity:.4; cursor:not-allowed; }
+  table { width:100%; border-collapse:collapse; margin-top:6px; font-size:11px; }
+  th, td { border:1px solid var(--border); padding:4px 6px; text-align:left; }
+  .badge { display:inline-block; padding:2px 8px; border-radius:9px; font-size:10.5px; font-weight:700; }
+  .badge.live { background:rgba(47,174,102,.15); color:var(--green); border:1px solid var(--green); }
+  .badge.mock { background:rgba(122,130,148,.15); color:var(--grey); border:1px solid var(--grey); }
+  .status-line { font-size:11.5px; color:var(--muted); margin-top:10px; line-height:1.5; }
+  .log { margin-top:14px; max-height:220px; overflow-y:auto; font-size:11px; }
+  .log .row { padding:4px 0; border-bottom:1px solid var(--border); }
+  .log .row b { color:var(--text); }
+  .verdict-conforms { color:var(--green); }
+  .verdict-violates { color:var(--red); }
+  .verdict-abstain { color:var(--pending); }
+  .stage { font-size:10px; color:var(--muted); }
+
+  .canvas-wrap { flex:1; position:relative; }
+  svg { width:100%; height:100%; display:block; }
+  .hub circle { filter: drop-shadow(0 0 18px rgba(91,140,255,.55)); }
+  .hub text { font-size:15px; font-weight:700; fill:#fff; text-anchor:middle; }
+  .hub .sub { font-size:9px; fill:var(--muted); text-anchor:middle; }
+  .node circle { stroke-width: 2; transition: fill .4s ease, stroke .4s ease, r .3s ease; }
+  .node text.label { font-size:11px; fill:var(--text); text-anchor:middle; pointer-events:none; }
+  .node text.verdict { font-size:9px; text-anchor:middle; pointer-events:none; }
+  .edge { stroke: #2a3040; stroke-width: 1.5; transition: stroke .4s ease, stroke-width .3s ease; }
+  @keyframes pulse { 0% { r: 9; } 50% { r: 15; } 100% { r: 9; } }
+  .pulsing { animation: pulse 0.9s ease-in-out infinite; }
+  .hub circle.breathe { animation: pulse 2.6s ease-in-out infinite; }
+</style>
+</head>
+<body>
+<div class="layout">
+  <div class="side">
+    <h1>Tether <span id="mode-badge" class="badge mock">...</span></h1>
+    <div class="tag">Live conformance graph &mdash; point it at a real project folder and watch it check every save as it happens.</div>
+
+    <h2>1. Contract request</h2>
+    <textarea id="request" rows="3" placeholder="e.g. Build a CRM. Keep src/db/ untouched by UI changes. Preserve exported API route signatures.">Build a CRM app. Don't touch anything under src/db/ when changing UI code, and keep the exported function signatures in src/api/ the same.</textarea>
+    <button onclick="extractContractNow()">Extract contract</button>
+    <div id="contract-summary" class="status-line"></div>
+
+    <h2>2. Watch a project folder</h2>
+    <input id="watch-dir" placeholder="D:\path\to\your\crm-project" />
+    <button id="start-btn" onclick="startWatching()" disabled>Start watching</button>
+    <button id="stop-btn" class="secondary" onclick="stopWatching()" disabled>Stop</button>
+    <div id="watch-status" class="status-line">Not watching.</div>
+
+    <h2>Live log</h2>
+    <div id="log" class="log"></div>
+  </div>
+  <div class="canvas-wrap">
+    <svg id="svg" viewBox="0 0 1000 700"></svg>
+  </div>
+</div>
+
+<script>
+const NS = "http://www.w3.org/2000/svg";
+const svg = document.getElementById("svg");
+const CX = 500, CY = 350, RADIUS = 240;
+let contract = null;
+let nodes = new Map(); // path -> {el, angle}
+let nodeCount = 0;
+let es = null;
+
+function el(tag, attrs, parent) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+
+function drawHub() {
+  const g = el("g", { class: "hub" }, svg);
+  el("circle", { cx: CX, cy: CY, r: 46, fill: "#161b2b", stroke: "#5b8cff", class: "breathe" }, g);
+  el("text", { x: CX, y: CY - 4 }, g).textContent = "TETHER";
+  el("text", { x: CX, y: CY + 14, class: "sub" }, g).textContent = "conformance engine";
+}
+drawHub();
+
+function colorFor(verdict) {
+  if (verdict === "violates") return "#e5484d";
+  if (verdict === "conforms") return "#2fae66";
+  if (verdict === "abstain") return "#e8b64c";
+  return "#5b8cff"; // checking / pending
+}
+
+function ensureNode(path) {
+  if (nodes.has(path)) return nodes.get(path);
+  const angle = (nodeCount % 14) * (2 * Math.PI / 14) - Math.PI / 2;
+  nodeCount++;
+  const x = CX + RADIUS * Math.cos(angle);
+  const y = CY + RADIUS * Math.sin(angle);
+
+  const edge = el("line", { class: "edge", x1: CX, y1: CY, x2: x, y2: y });
+  svg.insertBefore(edge, svg.querySelector(".hub"));
+
+  const g = el("g", { class: "node" }, svg);
+  const circle = el("circle", { cx: x, cy: y, r: 11, fill: "#5b8cff", stroke: "#0b0d12" }, g);
+  const label = el("text", { x, y: y - 18, class: "label" }, g);
+  label.textContent = path.length > 22 ? "..." + path.slice(-19) : path;
+  const verdictText = el("text", { x, y: y + 26, class: "verdict" }, g);
+
+  const entry = { circle, edge, verdictText, x, y };
+  nodes.set(path, entry);
+  return entry;
+}
+
+function logRow(html) {
+  const log = document.getElementById("log");
+  const row = document.createElement("div");
+  row.className = "row";
+  row.innerHTML = html;
+  log.prepend(row);
+  while (log.children.length > 60) log.removeChild(log.lastChild);
+}
+
+function onEvent(ev) {
+  if (ev.type === "connected") return;
+  if (ev.type === "watch-started") {
+    document.getElementById("watch-status").textContent = `Watching ${ev.dir} (${ev.filesTracked} files tracked).`;
+    return;
+  }
+  if (ev.type === "watch-stopped") {
+    document.getElementById("watch-status").textContent = "Stopped.";
+    return;
+  }
+  if (ev.type === "checking") {
+    const n = ensureNode(ev.path);
+    n.circle.setAttribute("fill", "#5b8cff");
+    n.circle.classList.add("pulsing");
+    n.edge.setAttribute("stroke", "#5b8cff");
+    n.edge.setAttribute("stroke-width", "3");
+    logRow(`<span class="stage">checking</span> &middot; ${ev.path}`);
+    return;
+  }
+  if (ev.type === "result") {
+    const n = ensureNode(ev.path);
+    n.circle.classList.remove("pulsing");
+    const worst = ev.findings.reduce((acc, f) => {
+      const rank = { violates: 2, abstain: 1, conforms: 0 };
+      return rank[f.verdict] > (rank[acc] ?? -1) ? f.verdict : acc;
+    }, ev.findings[0]?.verdict ?? "conforms");
+    const color = colorFor(worst);
+    n.circle.setAttribute("fill", color);
+    n.edge.setAttribute("stroke", color);
+    n.edge.setAttribute("stroke-width", "2");
+    n.verdictText.setAttribute("fill", color);
+    n.verdictText.textContent = worst ?? "";
+    ev.findings.forEach((f) => {
+      logRow(`<span class="verdict-${f.verdict}"><b>${f.verdict}</b></span> &middot; ${f.primitiveType} (${f.source}) &middot; ${ev.path}<br><span class="stage">${f.explanation}</span>`);
+    });
+    if (ev.findings.length === 0) logRow(`<span class="stage">no contract rules applied to</span> ${ev.path}`);
+    return;
+  }
+  if (ev.type === "error") {
+    logRow(`<span class="verdict-violates"><b>error</b></span> &middot; ${ev.path}: ${ev.message}`);
+  }
+}
+
+function connectEvents() {
+  if (es) es.close();
+  es = new EventSource("/api/events");
+  es.onmessage = (msg) => onEvent(JSON.parse(msg.data));
+}
+connectEvents();
+
+async function init() {
+  const res = await fetch("/api/status");
+  const { mode } = await res.json();
+  const badge = document.getElementById("mode-badge");
+  badge.textContent = mode === "live" ? "LIVE" : "MOCK";
+  badge.className = "badge " + mode;
+}
+init();
+
+async function extractContractNow() {
+  const request = document.getElementById("request").value.trim();
+  if (!request) return alert("Type a request first.");
+  const res = await fetch("/api/extract", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ request }) });
+  contract = await res.json();
+  contract.confirmedByUser = true;
+  document.getElementById("contract-summary").innerHTML =
+    "<b>" + contract.primitives.length + " primitive(s)</b><br>" +
+    contract.primitives.map((p) => `&bull; ${p.type}: ${p.targets.join(", ")}`).join("<br>");
+  document.getElementById("start-btn").disabled = false;
+}
+
+async function startWatching() {
+  const dir = document.getElementById("watch-dir").value.trim();
+  if (!dir) return alert("Enter the project folder to watch.");
+  if (!contract) return alert("Extract a contract first.");
+  const res = await fetch("/api/watch/start", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ dir, contract }) });
+  const data = await res.json();
+  if (!res.ok) return alert(data.error || "Could not start watching.");
+  document.getElementById("stop-btn").disabled = false;
+  document.getElementById("start-btn").disabled = true;
+}
+
+async function stopWatching() {
+  await fetch("/api/watch/stop", { method: "POST" });
+  document.getElementById("stop-btn").disabled = true;
+  document.getElementById("start-btn").disabled = false;
+}
+</script>
+</body>
+</html>

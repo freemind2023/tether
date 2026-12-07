@@ -1,0 +1,45 @@
+{
+  "name": "@tether/engine",
+  "version": "0.1.0",
+  "description": "Core intent-conformance engine for Tether - contract schema, checker, and calibration.",
+  "private": true,
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "watch": "tsc -p tsconfig.json --watch",
+    "test": "node --import tsx --test 'src/**/*.test.ts'",
+    "demo": "tsx demo/server.ts",
+    "lint": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.32.1",
+    "better-sqlite3": "^11.7.0",
+    "isomorphic-git": "^1.27.2",
+    "simple-git": "^3.27.0",
+    "tree-sitter": "^0.21.1",
+    "tree-sitter-javascript": "^0.21.4",
+    "tree-sitter-python": "^0.21.0",
+    "tree-sitter-typescript": "^0.23.2",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^7.6.11",
+    "@types/node": "^22.10.2",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "allowScripts": {
+    "better-sqlite3@11.10.0": true,
+    "esbuild@0.28.2": true,
+    "tree-sitter@0.21.1": true,
+    "tree-sitter-javascript@0.21.4": true,
+    "tree-sitter-javascript@0.23.1": true,
+    "tree-sitter-python@0.21.0": true,
+    "tree-sitter-typescript@0.23.2": true
+  }
+}

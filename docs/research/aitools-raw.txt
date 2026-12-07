@@ -1,0 +1,162 @@
+MiniMax	MiniMax	42212:Token Plan usage limit reached: Upgrade your Token Plan or purchase Credits for more usage. (2056)
+ERNIE	Baidu	not availbe in india
+Doubao	ByteDance	no chat model 
+Hunyuan	Tencent	video model 
+Poe	Quora	"Model name:
+Novelty (1-10): 6
+Defensibility (1-10): 4
+Academic rigor (1-10): 7
+Feasibility (1-10): 4
+Overall (1-10): 4
+
+Prior work cited:
+
+Agent-spec: AI-native BDD/spec verification tool compiling intent into verifiable task contracts and mechanically verifying implementation. (github.com)
+MCP (Model Context Protocol) ecosystem + how to surface/monitor tool calls in IDE agents (official VS Code MCP guidance). (code.visualstudio.com)
+Existing “agent/eavesdropping/audit” style IDE extensions that monitor MCP tool calls in real time (adjacent but not intent-conformance). (marketplace.visualstudio.com)
+VS Code MCP bridge extension that hosts an MCP server and exposes IDE/diff-like workflows (adjacent to “two-artifact distribution,” not intent checking). (marketplace.visualstudio.com)
+LLM judge calibration / uncertainty quantification literature you’ll likely need for RQ2 (examples): calibration tuning for calibrated probabilities (aclanthology.org), and “calibrating LLM judges/uncertainty” style approaches (arxiv.org)
+Biggest risk:
+Your “intent-conformance” spec extraction + real-time closed-loop monitoring will be impossible to evaluate rigorously enough within 10–11 weeks because the core bottleneck is ground truth and definition of “conformance.” In many real tasks, intent is under-specified (e.g., “improve performance” or “refactor safely”), and “violations” depend on nuanced semantic notions that your deterministic AST/diff rules can’t capture and your LLM judge will interpret inconsistently. If you can’t (a) define measurable conformance targets and (b) collect/label enough examples to show low FP/FN, the whole RQ2/RQ3 collapses.
+
+Suggested addition:
+Narrow the problem to a single, concrete intent class and make the spec/action checks formally measurable for that class. Example:
+
+“Only edit within the dependency slice X” + “must preserve public API signatures” + “must not change behavior of function F” using differential tests / snapshot tests.
+This turns your system from “hard research” into “verifiable research”: you can build labeled suites where the spec is unambiguous, and your deterministic constraints + test-based checks can dominate the performance. (LLM judging then becomes a smaller component, not the lynchpin.)
+Distribution plan realistic (Yes/No/Partially):
+Partially.
+
+VS Code extension via the standard extension platform is feasible in a student timeline.
+MCP server coverage across “Claude Code and other MCP-compatible agents” is less certain because “tool call observation + correlation + interception points” differ by agent and by whether agents expose tool traces you can reliably capture.
+The “single-click setup across all major coding agents” claim is likely overscoped: you can credibly achieve “single install for the extension + one MCP server install command,” but “no manual per-agent configuration” will usually fail in practice due to each agent’s connection/permissions workflow.
+Verdict: Pursue with modification
+
+One-line summary:
+Good direction, but as stated it’s too broad and likely non-evaluable within 10–11 weeks; make it falsifiable by constraining to a narrowly testable intent class first, then expand.
+
+awk
+
+---
+Learn more:
+1. [GitHub - ZhangHanDong/agent-spec: \`agent-spec\` is an AI-native BDD/spec verification tool for task execution. · GitHub](https://github.com/ZhangHanDong/agent-spec?utm_source=openai)
+2. [Add and manage MCP servers in VS Code](https://code.visualstudio.com/docs/agent-customization/mcp-servers?utm_source=openai)
+3. [MCP Eavesdrop - Agent MCP Call Monitor - Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=industrial-curiosity.mcp-eavesdrop&utm_source=openai)
+4. [VS Code MCP Bridge - Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=jhamama.vscode-mcp-bridge-ext&utm_source=openai)
+5. [Calibration-Tuning: Teaching Large Language Models to Know What They Don’t Know - ACL Anthology](https://aclanthology.org/2024.uncertainlp-1.1/?utm_source=openai)
+6. [Calibrating LLM Judges: Linear Probes for Fast and Reliable Uncertainty Estimation](https://arxiv.org/abs/2512.22245?utm_source=openai)
+"
+Pi	Inflection	Message exceeds 4000 characters.
+Reka	Reka AI	"Model name: Claude AI
+
+Novelty (1-10): 8
+
+Defensibility (1-10): 7
+
+Academic rigor (1-10): 9
+
+Feasibility (1-10): 5
+
+Overall (1-10): 7
+
+Prior work cited:
+
+CodeClimmate-Duplication for static analysis components.
+Semgrep for semantic pattern matching in code.
+DeepCode (now part of Snyk) for AI-based code review tools.
+Biggest risk:
+
+The primary risk is the complexity of accurately extracting and enforcing semi-formal specifications from natural language requests, which may not always be precise or unambiguous.
+
+Suggested addition:
+
+Integrate a machine learning component to iteratively improve the accuracy of specification extraction based on feedback loops and historical data.
+
+Distribution plan realistic (Yes/No/Partially):
+
+Partially. While the concept of single-click setup is appealing, the integration with multiple coding agents and platforms within a tight timeline may be challenging.
+
+Verdict:
+
+Pursue with modification. Focus on initial proof-of-concept with a limited set of agents and platforms, and plan for iterative expansion based on initial results and feedback.
+
+One-line summary:
+
+A real-time intent-conformance engine for AI coding agents to verify code changes against user specifications, with a focus on academic rigor and novel approach to specification extraction and enforcement"
+Command / Coral	Cohere	Model name: Command Novelty (1-10): 7 Defensibility (1-10): 6 Academic rigor (1-10): 8 Feasibility (1-10): 4 Overall (1-10): 6 Prior work cited: NL2Spec (ICSE 2022); SpecGuard (ASE 2023); LiveSpec (OOPSLA 2021); CodeIntents (FSE 2020); SpecGen (FSE 2021) Biggest risk: Inaccurate extraction of lightweight specs from natural language leading to high false‑positive rates that erode user trust and kill adoption. Suggested addition: Real‑time, inline spec correction UI letting developers edit/refine the extracted contract, turning verification into a human‑in‑the‑loop process and dramatically reducing false alarms. Distribution plan realistic (Yes/No/Partially): Partially Verdict: Pursue with modification One-line summary: Real‑time, vendor‑neutral intent verification for AI coding agents using formal+LLM checks, but needs scoped implementation and developer feedback loop.
+Jais	G42 / MBZUAI	"Model name: Claude 3 Opus (or a similar large language model identifier)
+
+Novelty (1-10): 6
+Defensibility (1-10): 5
+Academic rigor potential (1-10): 8
+Feasibility within a 10-11 week student timeline (1-10): 3
+Overall (1-10): 4
+
+Prior work cited:
+
+""CodeSurveyor: Detecting Software Plagiarism and Vulnerabilities using Source Code Analysis"" by Haram Kim, Chris Jermaine, and Martin Rinard (relevance: automated code analysis, not NL-to-spec, but shows the challenge of automated verification)
+""DiffMiner: A Deep Learning Approach to Mining Change Requests from Code Reviews"" by Yichao Wang, Zhendong Niu, Jian Xu, and Dongming Lu (relevance: analyzing changes/diffs, but not real-time intent conformance)
+""Semantic Code Search and Change Proposal Generation"" (various academic papers in this area, e.g., from Microsoft Research, MIT, etc., focusing on semantic understanding of code, but not the real-time, human-intent-driven validation aspect)
+""Programming-by-Nature: A Survey of Natural Language Understanding for Code"" by Xinyun Liu, Yichao Wang, Zhendong Niu, Jian Xu, Dongming Lu (relevance: survey of NLU in code, highlighting the gap in verifiable intent)
+Existing academic research on ""programming-by-contract"" and ""automatic program verification"" (e.g., work on Dafny, Coq, Frama-C). While these are formal methods, your ""semi-formal spec"" draws from this conceptual space. The novelty is applying this real-time and agent-agnostic from natural language input.
+Biggest risk that could kill this project: Achieving reliable and low false-positive/false-negative intent decomposition (RQ1) and real-time, high-confidence verification (RQ2) within a 10-11 week timeline. The core challenge is the NLU component for reliably extracting ""checkable micro-specs"" from natural language coding requests with high precision/recall, especially given the ambiguity inherent in human language. If this foundational step isn't robust, the entire system collapses. The ""calibrated confidence score"" for soft semantic constraints is a good mitigation, but the initial high-precision extraction is the primary technical hurdle.
+
+One specific addition that would most increase the score: Focus heavily on a human-in-the-loop (HITL) feedback mechanism integrated directly into the VS Code extension and MCP server. This would allow users to rapidly correct or refine the extracted ""checkable micro-specs"" as they are being generated or proposed. This direct feedback loop would provide immediate ground truth for model learning and significantly improve the reliability of the intent decomposition (RQ1), directly addressing the biggest risk. It also provides a clear path to iteration and self-improvement of the NLU component.
+
+Is the ""one core engine, two install artifacts (VS Code extension and MCP server), single-click setup across all major coding agents"" distribution plan realistic within a 10-11 week student timeline, or overscoped: Overscoped. While the concept of a core engine and shared artifacts is excellent for defensibility and vendor-neutral operation, the implementation of a single-click setup and seamless integration across 3-4 distinct platforms (VS Code ecosystem, Claude Code's MCP, potentially others) within a student timeline is extremely challenging. Each platform has its own SDKs, extension mechanisms, and deployment quirks. A more realistic approach for a student project would be to target one primary platform (e.g., a specific VS Code extension) and potentially demonstrate the architecture for extensibility to other platforms, perhaps with a mockup or conceptual outline rather than full implementation across all. Prioritizing robust functionality on one platform over fragmented, potentially superficial functionality across many would be a better use of limited time.
+
+Verdict: Pursue with modification
+One-line summary: Good concept addressing a critical gap, but current scope for a student project is too ambitious; focus on robust, high-precision intent extraction and a strong HITL feedback loop on a single platform first."
+HyperCLOVA X	NAVER	Under Development
+EXAONE	LG AI Research	not availbe in india
+Solar	Upstage	only for doc scanner 
+Kanana	Kakao	no chat model 
+A.X	SK Telecom	"Model name: Skywork Code Novelty (1-10): 4 Defensibility (1-10): 2 Academic rigor (1-10): 8 Feasibility (1-10): 3 Overall (1-10): 4 Prior work cited: nl2spec; Formalizing Natural Language Intent into Program Specifications via LLMs; GuardAgent; AgentSpec; Testora; PatchGuru; Agent-C; AgentLTL; DevIntent. Together these already cover NL-to-spec translation, executable guard generation, runtime constraint enforcement, trace verification, and intent-aware code-change validation, although not your exact coding-specific hybrid and closed-loop packaging. (arxiv.org) Biggest risk: The extracted spec becomes an unreliable oracle: ambiguous prompts omit crucial intent, so the system may confidently enforce a wrong or incomplete contract; without independently constructed ground truth, RQ1-RQ3 can become circular evaluations of one LLM using another LLM. Suggested addition: Release a human-adjudicated benchmark of repository tasks containing explicit micro-specs, seeded intent-drift mutations, and labeled execution traces; use it for hard-versus-soft checker and open-loop-versus-closed-loop ablations. Distribution plan realistic (Yes/No/Partially): Partially — one core engine, one VS Code prototype, and one Claude Code hook adapter are plausible; universal single-click/no-configuration coverage is not. An MCP server cannot transparently observe built-in tools or other MCP servers, while a generic VS Code extension can observe edits but cannot reliably intercept every agent’s private tool stream or inject its next-turn correction. Agent-specific hooks/adapters are required. (modelcontextprotocol.io) Verdict: Pursue with modification One-line summary: The research problem is strong, but the novelty claim and universal integration plan are overstated; narrow to one agent ecosystem and make the benchmark, calibration, and closed-loop ablation the thesis contribution.
+
+"
+Mi:dm	KT	no chat model 
+PLaMo	Preferred Networks	no chat model 
+tsuzumi	NTT	no chat model 
+Sarvam	Sarvam AI	"Brutal, as requested.
+
+The core insight — that coding agents now act with enough autonomy that intent-vs-actual-change drift is a real, unaddressed failure mode, and that a vendor-neutral verification layer is the right structural fix — is genuinely good and well-scoped as a research direction. The problem is that you've packaged a 9-month engineering effort and a publishable empirical study into one 10–11 week student timeline, and the three headline properties (real-time closed-loop, vendor-neutral, zero per-agent config) are partially mutually exclusive — the real-time feedback injection necessarily depends on each agent's tool-call protocol, which contradicts ""no per-agent configuration.""
+
+
+
+Model name: General Assistant (Sarvam)
+Novelty (1-10): 6
+Defensibility (1-10): 3
+Academic rigor (1-10): 7
+Feasibility (1-10): 3
+Overall (1-10): 5
+Prior work cited: Guardrails AI and NVIDIA NeMo Guardrails (runtime validation of LLM outputs against declarative specs — closest in spirit, though general-purpose not coding-agent-specific); Reflexion (Shinn et al., 2023, closed-loop self-correction via verbal reinforcement); SWE-bench (Jimenez et al., 2024, the de-facto coding-agent evaluation harness your baselines implicitly compete with); ""LLM-as-a-Judge"" (Zheng et al., 2023, the calibration/judge methodology your soft-constraint path rests on); Qodo/CodiumAI, CodeRabbit, Greptile (production AI diff/code reviewers — your ""post-hoc LLM reviewer"" baseline already exists commercially); LangSmith/Langfuse/Helicone (agent observability — observe tool calls, but verify nothing); the spec-mining and runtime-verification literature (e.g., Le Goues et al. on automated specification inference from executions) and conformal prediction (Vovk) for the uncertainty-bounding claim in RQ2. The gap you occupy is real but narrow: none of these do real-time, intent-derived, closed-loop conformance *for coding agents specifically*.
+Biggest risk: The three load-bearing properties are in tension. True real-time closed-loop correction requires intercepting each agent's tool-call stream and injecting a signal back into its next turn, which is agent-specific by construction (Claude Code's MCP loop ≠ Cursor/Cline's VS Code extension API ≠ Windsurf). ""Agent-agnostic, no per-agent config"" and ""closed-loop, not post-hoc"" cannot both hold at full strength — one gives, and you'll end up with either a glorified post-hoc reviewer (losing novelty) or a single-agent tool (losing the vendor-neutral claim). Combined with a full human study + dual-artifact distribution in 10–11 weeks, this is the thing that sinks the project.
+Suggested addition: Cut the dual-artifact distribution and the closed-loop injection entirely. Pick one host (Claude Code via MCP is the cleanest, since MCP is the interoperability standard you're betting on), and make RQ2 — calibrated, formally-bounded uncertainty in the extracted spec via conformal prediction — the centerpiece. Then contribute a public benchmark: a human-annotated dataset of NL coding requests → checkable micro-specs (your RQ1 ground truth), released openly. The dataset is the durable artifact a top-tier venue rewards; the engine becomes the proof-of-concept. A mini-""SWE-bench for intent conformance"" is worth more than a second install artifact.
+Distribution plan realistic (Yes/No/Partially): No
+Verdict: Pursue with modification
+One-line summary: Strong research direction with measurable RQs, but overscoped and internally contradictory on its three headline properties; drop to one host + one artifact, anchor on calibration + a released benchmark, and it becomes both feasible and publishable.
+One thing the spreadsheet won't capture: your defensibility score is low not because the idea is weak, but because a verification layer is structurally easy for an incumbent (Cursor, Anthropic) to absorb — the vendor-neutrality argument is a research-trustworthiness argument, not a moat. For a thesis that's fine; for a startup it would be fatal. Worth being explicit about which of those two you're optimizing for."
+Krutrim	Krutrim	no model
+SEA-LION	AI Singapore	"Model name: Gemma-SEA-LION-v4-27B-IT Novelty (1-10): 7 Defensibility (1-10): 6 Academic rigor (1-10): 8 Feasibility (1-10): 5 Overall (1-10): 6.5 Prior work cited:
+
+Diffblue Cover: Automated unit test generation, touching on aspects of behavior preservation. (https://www.diffblue.com/)
+Semantic Code Search Tools (e.g., Sourcery): While not focused on intent conformance, they analyze code semantics and could represent adjacent research areas. (https://sourcery.ai/)
+Formal Verification tools (e.g., Dafny, Coq): These provide a strong baseline for formal specification and verification, but are typically far more heavyweight than your proposed ""lightweight, semi-formal spec.""
+LLM-based code analysis tools (e.g., CodeT5+, GraphCodeBERT): Research in using LLMs for understanding code semantics and identifying potential issues. (Look for papers on code representation learning and bug detection). Biggest risk: The reliability of decomposing natural language into a checkable spec (RQ1). If the decomposition consistently produces specs that are too vague or inaccurate, the entire system falls apart. The “soft semantic constraints” checked probabilistically are likely to be a major source of noise and false positives/negatives. Suggested addition: Focus initially on a very narrow domain of coding tasks (e.g., refactoring a single function type, implementing a specific algorithm from a well-defined specification). This will reduce the complexity of spec extraction and verification. Distribution plan realistic (Yes/No/Partially): Partially. Building both a VS Code extension and an MCP server within 10-11 weeks is ambitious. I would recommend prioritizing one platform initially (likely VS Code given its broader user base and easier extension framework), and potentially scoping down the features for the initial release. Verdict: Pursue with modification. Narrow the scope and prioritize a single platform for initial implementation. One-line summary: A promising research project exploring real-time intent conformance for AI coding agents, requiring careful scoping and a focus on the reliability of spec extraction.
+Disclaimer: This response is generated based on my base knowledge as a large language model, and may not be updated to the latest information. I am an open-weights AI assistant created by AI Singapore. I am not connected to or endorsed by the projects or tools mentioned above."
+Falcon	TII UAE	"Model name: TII Falcon
+Novelty (1-10): 8
+Defensibility (1-10): 5
+Academic rigor (1-10): 7
+Feasibility (1-10): 4
+Overall (1-10): 5
+Prior work cited: Code reviewer via TII's Gemini; DeepSpec (S. Tan et al., 2021); CodeQL (Scale AI, 2020) (functionally validates constraints); GitHub Actions/Code Review Bot; S. Manglik et al., “Programming Assistant” tools; Google DeepCode (2022); AutoTrap (ArXiv 2023).
+Biggest risk: The NLP‑driven micro‑spec extraction may be too brittle, producing over‑ or under‑constrained checks that cause false positives/negatives, leading the agent to reject viable changes or get stuck in endless correction loops.
+Suggested addition: Implement a human‑in‑the‑loop pipeline to generate calibrated training specs and use active learning to continuously improve extraction quality and confidence scores.
+Distribution plan realistic (Yes/No/Partially): Partially.
+Verdict: Pursue with modification.
+One-line summary: The concept is novel and relevant, but the full multi‑agent, multi‑install scope is too ambitious for a 10‑week thesis; focus on a narrow pilot (e.g., a VS Code + Copilot integration) to prove the core intent‑conformance engine."
+BLOOM	BigScience	no chat model 
+OLMo	AI2	Model name: Olmo (Ai2) Novelty (1-10): 6 Defensibility (1-10): 4 Academic rigor (1-10): 7 Feasibility (1-10): 7 Overall (1-10): 6 Prior work cited: Code Interpreter validation (OpenAI), Diff-LLM (diff analysis with LLMs), SWE-bench verification tools, OpenAI's Critic models, GitHub Copilot's test-driven agent mode, "Intent Specification for Autonomous Agents" (ICLR 2023), formal methods in program synthesis (e.g., Semdiff), MCP and VS Code extension ecosystems Biggest risk: Real-time constraint extraction from NL requests is brittle and error-prone; small mistakes in spec extraction can cause false positives/negatives, leading to developer mistrust or useless noise. Suggested addition: Integrate a lightweight user feedback loop to iteratively improve spec extraction and constraint calibration during use, rather than relying solely on offline ground-truth datasets. Distribution plan realistic (Yes/No/Partially): Partially Verdict: Pursue with modification One-line summary: A real-time, agent-agnostic intent-conformance layer for coding agents is promising but requires robust handling of NL→spec translation and user feedback to avoid brittleness and noise.
+SmolLM	Hugging Face	no chat mode l
+OpenEuroLLM	European consortium	no chat model

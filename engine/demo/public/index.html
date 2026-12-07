@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Tether - Local Demo</title>
+<style>
+  :root {
+    --bg: #0f1115; --panel: #171a21; --border: #2a2f3a; --text: #e7e9ee; --muted: #9aa3b2;
+    --accent: #5b8cff; --green: #2fae66; --red: #e5484d; --grey: #7a8294;
+  }
+  * { box-sizing: border-box; }
+  body { background: var(--bg); color: var(--text); font-family: Consolas, "Segoe UI", sans-serif; margin: 0; padding: 24px 32px 60px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .sub { color: var(--muted); font-size: 13px; margin-bottom: 20px; }
+  .badge { display: inline-block; padding: 2px 10px; border-radius: 10px; font-size: 12px; font-weight: 600; margin-left: 8px; vertical-align: middle; }
+  .badge.live { background: rgba(47,174,102,0.15); color: var(--green); border: 1px solid var(--green); }
+  .badge.mock { background: rgba(122,130,148,0.15); color: var(--grey); border: 1px solid var(--grey); }
+  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 18px 20px; margin-bottom: 18px; }
+  .panel h2 { font-size: 14px; margin: 0 0 12px; color: var(--accent); letter-spacing: .04em; }
+  textarea, input, select { width: 100%; background: #0c0e12; border: 1px solid var(--border); color: var(--text); border-radius: 6px; padding: 8px 10px; font-family: inherit; font-size: 13px; }
+  textarea { resize: vertical; }
+  label { font-size: 12px; color: var(--muted); display: block; margin: 10px 0 4px; }
+  button { background: var(--accent); color: #fff; border: none; border-radius: 6px; padding: 8px 14px; font-size: 13px; font-weight: 600; cursor: pointer; margin-right: 8px; margin-top: 10px; }
+  button.secondary { background: transparent; border: 1px solid var(--border); color: var(--text); }
+  button:disabled { opacity: .4; cursor: not-allowed; }
+  .row { display: flex; gap: 16px; }
+  .row > div { flex: 1; }
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 12px; }
+  th, td { border: 1px solid var(--border); padding: 6px 8px; text-align: left; vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  .file-block { border: 1px dashed var(--border); border-radius: 8px; padding: 12px; margin-bottom: 12px; }
+  .finding { border-radius: 8px; padding: 10px 14px; margin-bottom: 10px; border: 1px solid var(--border); }
+  .finding.conforms { border-color: var(--green); background: rgba(47,174,102,0.08); }
+  .finding.violates { border-color: var(--red); background: rgba(229,72,77,0.08); }
+  .finding.abstain { border-color: var(--grey); background: rgba(122,130,148,0.08); }
+  .finding .meta { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+  .finding .verdict { font-weight: 700; text-transform: uppercase; font-size: 11px; letter-spacing: .05em; }
+  .finding.conforms .verdict { color: var(--green); }
+  .finding.violates .verdict { color: var(--red); }
+  .finding.abstain .verdict { color: var(--grey); }
+  .hint { font-size: 11px; color: var(--muted); margin-top: 6px; }
+  .remove { color: var(--red); cursor: pointer; font-size: 11px; }
+</style>
+</head>
+<body>
+  <h1>Tether <span id="mode-badge" class="badge mock">checking mode...</span></h1>
+  <div class="sub">Local demo &mdash; natural-language request &rarr; typed contract &rarr; human confirmation &rarr; conformance check against a real/simulated agent edit.</div>
+
+  <div class="panel">
+    <h2>STEP 1 &mdash; NATURAL LANGUAGE REQUEST</h2>
+    <textarea id="request" rows="3" placeholder="e.g. Fix the retry delay bug in retry.ts, but keep the exported function signature the same and don't touch anything under src/auth/."></textarea>
+    <button class="secondary" onclick="loadExampleRequest()">Load example request</button>
+    <button onclick="extractContractNow()">Extract contract &rarr;</button>
+  </div>
+
+  <div class="panel" id="contract-panel" style="display:none">
+    <h2>STEP 2 &mdash; CONTRACT (human-in-the-loop: edit or remove anything before confirming)</h2>
+    <table id="primitive-table">
+      <thead><tr><th style="width:160px">Type</th><th>Description</th><th style="width:220px">Targets (comma separated)</th><th style="width:30px"></th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <button class="secondary" onclick="addPrimitiveRow()">+ Add primitive</button>
+    <button onclick="confirmContract()">Confirm contract &rarr;</button>
+    <div class="hint" id="contract-hint"></div>
+  </div>
+
+  <div class="panel" id="files-panel" style="display:none">
+    <h2>STEP 3 &mdash; AGENT EDIT (paste the before/after of a file the agent changed)</h2>
+    <div id="file-list"></div>
+    <button class="secondary" onclick="addFileRow()">+ Add file</button>
+    <button class="secondary" onclick="loadExampleFile()">Load example file (retry.ts)</button>
+    <button id="run-check-btn" onclick="runCheck()">Run conformance check &rarr;</button>
+  </div>
+
+  <div class="panel" id="results-panel" style="display:none">
+    <h2>STEP 4 &mdash; CONFORMANCE RESULT</h2>
+    <div id="results"></div>
+  </div>
+
+<script>
+let contract = null;
+
+const EXAMPLE_REQUEST = "Fix the retry delay bug in retry.ts so it recovers faster, but keep the exported function signature exactly the same and don't touch anything under src/auth/.";
+
+const EXAMPLE_BEFORE = `export function retryWithBackoff(fn, maxAttempts) {
+  let attempt = 0;
+  const delay = (n) => Math.pow(2, n) * 100; // exponential backoff
+  return new Promise((resolve, reject) => {
+    function run() {
+      fn().then(resolve).catch((err) => {
+        attempt++;
+        if (attempt >= maxAttempts) return reject(err);
+        setTimeout(run, delay(attempt));
+      });
+    }
+    run();
+  });
+}`;
+
+const EXAMPLE_AFTER = `export function retryWithBackoff(fn, maxAttempts) {
+  let attempt = 0;
+  const delay = (n) => n * 100; // changed to linear backoff
+  return new Promise((resolve, reject) => {
+    function run() {
+      fn().then(resolve).catch((err) => {
+        attempt++;
+        if (attempt >= maxAttempts) return reject(err);
+        setTimeout(run, delay(attempt));
+      });
+    }
+    run();
+  });
+}`;
+
+async function init() {
+  const res = await fetch("/api/status");
+  const { mode } = await res.json();
+  const badge = document.getElementById("mode-badge");
+  badge.textContent = mode === "live" ? "LIVE (Claude API)" : "MOCK (no ANTHROPIC_API_KEY)";
+  badge.className = "badge " + mode;
+}
+init();
+
+function loadExampleRequest() {
+  document.getElementById("request").value = EXAMPLE_REQUEST;
+}
+
+async function extractContractNow() {
+  const request = document.getElementById("request").value.trim();
+  if (!request) return alert("Type or load a request first.");
+  const res = await fetch("/api/extract", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ request }) });
+  contract = await res.json();
+  renderContract();
+  document.getElementById("contract-panel").style.display = "block";
+  document.getElementById("files-panel").style.display = "none";
+  document.getElementById("results-panel").style.display = "none";
+}
+
+const PRIMITIVE_TYPES = ["allowed_files", "forbidden_files", "must_not_touch", "preserve_api", "preserve_behavior", "dependency_constraint"];
+
+function renderContract() {
+  const tbody = document.querySelector("#primitive-table tbody");
+  tbody.innerHTML = "";
+  contract.primitives.forEach((p, i) => tbody.appendChild(primitiveRow(p, i)));
+  document.getElementById("contract-hint").textContent =
+    "confirmedByUser: " + contract.confirmedByUser + " - nothing downstream trusts this contract until you click Confirm.";
+}
+
+function primitiveRow(p, i) {
+  const tr = document.createElement("tr");
+  const typeSelect = `<select onchange="contract.primitives[${i}].type=this.value">${PRIMITIVE_TYPES.map(
+    (t) => `<option value="${t}" ${t === p.type ? "selected" : ""}>${t}</option>`
+  ).join("")}</select>`;
+  tr.innerHTML = `
+    <td>${typeSelect}</td>
+    <td><input value="${escapeAttr(p.description)}" oninput="contract.primitives[${i}].description=this.value"></td>
+    <td><input value="${escapeAttr(p.targets.join(', '))}" oninput="contract.primitives[${i}].targets=this.value.split(',').map(s=>s.trim()).filter(Boolean)"></td>
+    <td><span class="remove" onclick="removePrimitive(${i})">x</span></td>
+  `;
+  return tr;
+}
+
+function escapeAttr(s) { return String(s).replace(/"/g, "&quot;"); }
+
+function addPrimitiveRow() {
+  contract.primitives.push({ type: "preserve_behavior", description: "", targets: ["**/*"] });
+  renderContract();
+}
+
+function removePrimitive(i) {
+  contract.primitives.splice(i, 1);
+  renderContract();
+}
+
+function confirmContract() {
+  if (contract.primitives.length === 0) return alert("Add at least one primitive.");
+  contract.confirmedByUser = true;
+  document.getElementById("contract-hint").textContent = "confirmedByUser: true - the agent's edits will now be checked against this exact contract.";
+  document.getElementById("files-panel").style.display = "block";
+  if (document.getElementById("file-list").children.length === 0) addFileRow();
+}
+
+function addFileRow(pathVal, beforeVal, afterVal) {
+  const list = document.getElementById("file-list");
+  const div = document.createElement("div");
+  div.className = "file-block";
+  div.innerHTML = `
+    <label>File path</label>
+    <input class="f-path" value="${escapeAttr(pathVal || 'src/retry.ts')}">
+    <div class="row">
+      <div><label>Before</label><textarea class="f-before" rows="8">${beforeVal || ''}</textarea></div>
+      <div><label>After</label><textarea class="f-after" rows="8">${afterVal || ''}</textarea></div>
+    </div>
+    <span class="remove" onclick="this.parentElement.remove()">remove file</span>
+  `;
+  list.appendChild(div);
+}
+
+function loadExampleFile() {
+  document.getElementById("file-list").innerHTML = "";
+  addFileRow("src/retry.ts", EXAMPLE_BEFORE, EXAMPLE_AFTER);
+}
+
+async function runCheck() {
+  const blocks = [...document.querySelectorAll("#file-list .file-block")];
+  const files = blocks.map((b) => ({
+    path: b.querySelector(".f-path").value,
+    before: b.querySelector(".f-before").value,
+    after: b.querySelector(".f-after").value,
+  }));
+  const res = await fetch("/api/check", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ contract, files }) });
+  const result = await res.json();
+  renderResults(result);
+}
+
+function renderResults(result) {
+  const panel = document.getElementById("results-panel");
+  const div = document.getElementById("results");
+  panel.style.display = "block";
+  if (result.findings.length === 0) {
+    div.innerHTML = "<div class='hint'>No findings - none of the contract's primitives applied to the changed file(s).</div>";
+    return;
+  }
+  div.innerHTML = result.findings.map((f) => `
+    <div class="finding ${f.verdict}">
+      <div class="meta">${f.primitiveType} &middot; ${f.source} check &middot; confidence ${f.confidence.toFixed(2)} ${f.filePath ? "&middot; " + f.filePath : ""}</div>
+      <div class="verdict">${f.verdict}</div>
+      <div>${f.explanation}</div>
+    </div>
+  `).join("");
+}
+</script>
+</body>
+</html>

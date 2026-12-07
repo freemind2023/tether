@@ -1,0 +1,63 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://tether.freemindconsult.com/schema/contract.schema.json",
+  "title": "Tether Contract",
+  "description": "A typed, checkable contract extracted from a developer's natural-language coding request. Mirrors src/contract/schema.ts - that file is the source of truth if these ever drift.",
+  "type": "object",
+  "required": ["id", "sourceRequest", "primitives", "confirmedByUser", "createdAt"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sourceRequest": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The developer's original natural-language request this contract was extracted from."
+    },
+    "primitives": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/definitions/ContractPrimitive" }
+    },
+    "confirmedByUser": {
+      "type": "boolean",
+      "description": "True only after the developer has reviewed/edited the extracted contract in the human-in-loop UI."
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "definitions": {
+    "ContractPrimitiveType": {
+      "type": "string",
+      "enum": [
+        "allowed_files",
+        "forbidden_files",
+        "preserve_api",
+        "preserve_behavior",
+        "must_not_touch",
+        "dependency_constraint"
+      ]
+    },
+    "ContractPrimitive": {
+      "type": "object",
+      "required": ["type", "description", "targets"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "$ref": "#/definitions/ContractPrimitiveType" },
+        "description": {
+          "type": "string",
+          "minLength": 1
+        },
+        "targets": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "File globs, symbol names, or dependency names the primitive applies to, depending on type."
+        }
+      }
+    }
+  }
+}
